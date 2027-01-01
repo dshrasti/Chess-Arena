@@ -28,6 +28,8 @@ export const ClientMessageType = z.enum([
 export const ServerMessageType = z.enum([
   'auth.ok',
   'presence.update',
+  'stats.update',
+  'tournament.update',
   'queue.status',
   'room.state',
   'game.start',

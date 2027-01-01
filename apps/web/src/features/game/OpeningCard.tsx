@@ -1,9 +1,11 @@
 import React from 'react';
 import { identifyOpening } from '@chess-arena/chess-core';
 import { useGameStore } from './gameStore';
+import { usePresenceStore } from '../online/presenceStore';
 
 export const OpeningCard: React.FC = () => {
-  const { history } = useGameStore();
+  const { history, isBotGame } = useGameStore();
+  const { onlineCount, isConnected } = usePresenceStore();
 
   const sanMoves = history.map((m) => m.san);
   const opening = identifyOpening(sanMoves);
@@ -18,12 +20,12 @@ export const OpeningCard: React.FC = () => {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="px-2 py-0.5 rounded text-[10px] font-label-notation font-bold uppercase bg-surface-elevated text-secondary tracking-wider">
-            Rated Blitz
+            {isBotGame ? 'vs Stockfish' : 'Local Match'}
           </span>
           <span className="font-label-notation text-xs text-outline">5+3 Inc</span>
         </div>
-        <span className="font-label-notation text-[11px] text-outline hover:text-on-surface transition-colors cursor-pointer">
-          #CHA-8924
+        <span className="font-label-notation text-[11px] text-outline">
+          {history.length} {history.length === 1 ? 'ply' : 'plies'}
         </span>
       </div>
 
@@ -53,17 +55,30 @@ export const OpeningCard: React.FC = () => {
         </span>
       </div>
 
-      {/* Spectators & Live Pulse */}
+      {/* Live Presence */}
       <div className="flex items-center justify-between pt-1 text-outline font-label-notation text-[11px]">
         <div className="flex items-center gap-1.5 text-on-surface-variant">
-          <span className="material-symbols-outlined text-[15px] text-gold-light">visibility</span>
+          <span className="material-symbols-outlined text-[15px] text-gold-light">group</span>
           <span>
-            <strong className="text-on-surface font-semibold">1,420</strong> Grandmasters & Fans
+            {isConnected && onlineCount !== null ? (
+              <>
+                <strong className="text-on-surface font-semibold">
+                  {onlineCount.toLocaleString()}
+                </strong>{' '}
+                online now
+              </>
+            ) : (
+              'Live presence unavailable'
+            )}
           </span>
         </div>
-        <span className="text-secondary flex items-center gap-1">
-          <span className="w-1.5 h-1.5 rounded-full bg-secondary animate-pulse" />
-          Live Telemetry
+        <span className={`flex items-center gap-1 ${isConnected ? 'text-secondary' : 'text-outline'}`}>
+          <span
+            className={`w-1.5 h-1.5 rounded-full ${
+              isConnected ? 'bg-secondary animate-pulse' : 'bg-outline/50'
+            }`}
+          />
+          {isConnected ? 'Connected' : 'Offline'}
         </span>
       </div>
     </div>

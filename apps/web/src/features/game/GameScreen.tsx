@@ -1,6 +1,9 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { Color, formatClockTime } from '@chess-arena/chess-core';
+import { Color, formatClockTime, identifyOpening } from '@chess-arena/chess-core';
 import { useGameStore } from './gameStore';
+import { useAuthStore } from '../auth/authStore';
+import { AuthModal } from '../auth/AuthModal';
+import { apiRequest } from '../../lib/api';
 import { Board } from '../board/Board';
 import { EvalBar } from '../board/EvalBar';
 import { PlayerCard } from './PlayerCard';
@@ -29,6 +32,7 @@ export interface OpponentInfo {
 
 export const GameScreen: React.FC = () => {
   const {
+    engine,
     turn,
     status,
     capturedPieces,
@@ -45,18 +49,24 @@ export const GameScreen: React.FC = () => {
     engineEval,
     startBotGame,
   } = useGameStore();
+  const { user, init: initAuth } = useAuthStore();
 
   const [currentTab, setCurrentTab] = useState<NavTab>('dashboard');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const lastRecordedKeyRef = useRef<string | null>(null);
 
-  // Active opponent details (can be human or AI bot)
+  // Active opponent details (human or AI bot)
   const [opponent, setOpponent] = useState<OpponentInfo>({
-    name: 'Alexander Morozov',
-    title: 'GM',
-    rating: 2518,
+    name: 'Local Opponent',
+    title: 'PVP',
+    rating: 1500,
     isBot: false,
-    latencyMs: 24,
+    latencyMs: 0,
   });
+
+  useEffect(() => {
+    initAuth();
+  }, [initAuth]);
 
   // Clocks in milliseconds (5 min = 300,000 ms by default)
   const [whiteTimeMs, setWhiteTimeMs] = useState(300000);
@@ -128,6 +138,10 @@ export const GameScreen: React.FC = () => {
     setCurrentTab('play');
   };
 
+  const humanName = user ? user.displayName : 'Guest';
+  const humanTitle = user?.title || (user ? 'USER' : 'GUEST');
+  const humanRating = user ? user.blitzRating : 1500;
+
   // Board orientations: top player vs bottom player
   const topColor: Color = isFlipped ? 'w' : 'b';
   const bottomColor: Color = isFlipped ? 'b' : 'w';
@@ -135,13 +149,53 @@ export const GameScreen: React.FC = () => {
   const isTopBot = isBotGame && botColor === topColor;
   const isBottomBot = isBotGame && botColor === bottomColor;
 
-  const topName = isTopBot ? botProfile?.name || opponent.name : 'You (A. Kasparov)';
-  const topTitle = isTopBot ? (botProfile?.title.split(' ')[0] || 'AI') : 'GM';
-  const topRating = isTopBot ? (botProfile?.elo || opponent.rating) : 2482;
+  const topName = isTopBot ? botProfile?.name || opponent.name : humanName;
+  const topTitle = isTopBot ? (botProfile?.title.split(' ')[0] || 'AI') : humanTitle;
+  const topRating = isTopBot ? (botProfile?.elo || opponent.rating) : humanRating;
 
-  const bottomName = isBottomBot ? botProfile?.name || opponent.name : 'You (A. Kasparov)';
-  const bottomTitle = isBottomBot ? (botProfile?.title.split(' ')[0] || 'AI') : 'GM';
-  const bottomRating = isBottomBot ? (botProfile?.elo || opponent.rating) : 2482;
+  const bottomName = isBottomBot ? botProfile?.name || opponent.name : humanName;
+  const bottomTitle = isBottomBot ? (botProfile?.title.split(' ')[0] || 'AI') : humanTitle;
+  const bottomRating = isBottomBot ? (botProfile?.elo || opponent.rating) : humanRating;
+
+  // Record finished games to the real backend once per completed game
+  useEffect(() => {
+    if (!status.isGameOver) {
+      lastRecordedKeyRef.current = null;
+      return;
+    }
+    if (status.result !== '1-0' && status.result !== '0-1' && status.result !== '1/2-1/2') {
+      return;
+    }
+    const pgn = engine.toPgn();
+    const recordKey = `${status.result}:${history.length}:${pgn.slice(-32)}`;
+    if (lastRecordedKeyRef.current === recordKey) return;
+    lastRecordedKeyRef.current = recordKey;
+
+    const opening = identifyOpening(history.map((m) => m.san));
+    const whiteName = isBotGame && botColor === 'w' ? botProfile?.name || 'Stockfish' : humanName;
+    const blackName = isBotGame && botColor === 'b' ? botProfile?.name || 'Stockfish' : isBotGame ? humanName : 'Local Opponent';
+    const playerColor: 'w' | 'b' = isBotGame && botColor === 'w' ? 'b' : 'w';
+
+    apiRequest('/api/games', {
+      method: 'POST',
+      body: JSON.stringify({
+        whiteName,
+        blackName,
+        timeControl: '5+3',
+        category: 'blitz',
+        mode: isBotGame ? 'local_engine' : 'local_pvp',
+        result: status.result,
+        termination: status.termination || status.status,
+        pgn,
+        openingEco: opening?.eco ?? null,
+        openingName: opening?.name ?? null,
+        playerColor,
+        moveCount: history.length,
+      }),
+    }).catch(() => {
+      // Allow retry if game stays open and backend comes back later
+    });
+  }, [status, engine, history, isBotGame, botColor, botProfile, humanName]);
 
   const topCaptured = capturedPieces[topColor];
   const bottomCaptured = capturedPieces[bottomColor];
@@ -263,6 +317,9 @@ export const GameScreen: React.FC = () => {
 
       {/* Decisive Victory / Game Over Modal */}
       <ResultModal />
+
+      {/* Sign In / Register Modal */}
+      <AuthModal />
     </div>
   );
 };

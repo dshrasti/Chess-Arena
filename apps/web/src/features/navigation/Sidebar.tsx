@@ -1,5 +1,6 @@
 import React from 'react';
 import { useGameStore } from '../game/gameStore';
+import { useAuthStore } from '../auth/authStore';
 
 export type NavTab =
   | 'dashboard'
@@ -25,6 +26,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onCloseMobile,
 }) => {
   const { isMuted, toggleSound, boardTheme, setBoardTheme } = useGameStore();
+  const { user, openAuthModal } = useAuthStore();
+
+  const initials = user
+    ? user.displayName
+        .split(' ')
+        .map((p) => p[0])
+        .join('')
+        .slice(0, 2)
+        .toUpperCase()
+    : 'G';
 
   const handleTabClick = (tab: NavTab) => {
     onSelectTab(tab);
@@ -77,41 +88,60 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <div className="flex items-center gap-space-sm mb-space-sm">
               <div className="relative">
                 <div className="w-10 h-10 rounded-full bg-surface-elevated ring-2 ring-primary/40 flex items-center justify-center font-display font-bold text-sm text-primary">
-                  AK
+                  {initials}
                 </div>
-                <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-secondary ring-2 ring-surface-card" />
+                <span
+                  className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full ring-2 ring-surface-card ${
+                    user ? 'bg-secondary' : 'bg-outline/60'
+                  }`}
+                />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <span className="px-1.5 py-0.2 rounded text-[10px] font-label-notation font-bold uppercase tracking-wider bg-primary/10 text-primary">
-                    GM
-                  </span>
+                  {user?.title && (
+                    <span className="px-1.5 py-0.2 rounded text-[10px] font-label-notation font-bold uppercase tracking-wider bg-primary/10 text-primary">
+                      {user.title}
+                    </span>
+                  )}
                   <span className="font-body-md text-sm font-semibold text-on-surface truncate">
-                    A. Kasparov
+                    {user ? user.displayName : 'Guest Player'}
                   </span>
                 </div>
-                <span className="font-label-notation text-[11px] text-secondary flex items-center gap-1 mt-0.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-secondary animate-pulse" />
-                  Online
+                <span className="font-label-notation text-[11px] text-outline flex items-center gap-1 mt-0.5 truncate">
+                  {user ? `@${user.username}` : 'Not signed in'}
                 </span>
               </div>
             </div>
 
-            {/* Rating Badges */}
-            <div className="grid grid-cols-2 gap-space-xs pt-space-xs border-t border-border-subtle/40">
-              <div className="bg-surface-elevated/80 px-2 py-1.5 rounded flex flex-col">
-                <span className="font-label-notation text-[9px] uppercase text-outline tracking-wider">
-                  Blitz
-                </span>
-                <span className="font-clock-display text-sm font-bold text-primary">2482</span>
+            {/* Rating Badges or Sign In CTA */}
+            {user ? (
+              <div className="grid grid-cols-2 gap-space-xs pt-space-xs border-t border-border-subtle/40">
+                <div className="bg-surface-elevated/80 px-2 py-1.5 rounded flex flex-col">
+                  <span className="font-label-notation text-[9px] uppercase text-outline tracking-wider">
+                    Blitz
+                  </span>
+                  <span className="font-clock-display text-sm font-bold text-primary">
+                    {user.blitzRating}
+                  </span>
+                </div>
+                <div className="bg-surface-elevated/80 px-2 py-1.5 rounded flex flex-col">
+                  <span className="font-label-notation text-[9px] uppercase text-outline tracking-wider">
+                    Rapid
+                  </span>
+                  <span className="font-clock-display text-sm font-bold text-on-surface">
+                    {user.rapidRating}
+                  </span>
+                </div>
               </div>
-              <div className="bg-surface-elevated/80 px-2 py-1.5 rounded flex flex-col">
-                <span className="font-label-notation text-[9px] uppercase text-outline tracking-wider">
-                  Rapid
-                </span>
-                <span className="font-clock-display text-sm font-bold text-on-surface">2540</span>
-              </div>
-            </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => openAuthModal('login')}
+                className="w-full mt-1 py-1.5 rounded-lg bg-primary/15 hover:bg-primary/25 text-primary text-xs font-label-notation font-semibold border border-primary/30 transition-colors"
+              >
+                Sign In / Create Account
+              </button>
+            )}
           </div>
 
           {/* Navigation Links */}
@@ -165,10 +195,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <span className="material-symbols-outlined text-[20px]">extension</span>
                 <span className="font-body-md text-sm">Puzzles</span>
               </div>
-              <span className="font-label-notation text-[10px] px-1.5 py-0.5 rounded bg-surface-container-high text-secondary flex items-center gap-1 font-bold">
-                <span className="material-symbols-outlined text-[12px]">local_fire_department</span>
-                18
-              </span>
+              {user && user.puzzleStreak > 0 && (
+                <span className="font-label-notation text-[10px] px-1.5 py-0.5 rounded bg-surface-container-high text-secondary flex items-center gap-1 font-bold">
+                  <span className="material-symbols-outlined text-[12px]">local_fire_department</span>
+                  {user.puzzleStreak}
+                </span>
+              )}
             </button>
 
             {/* Learn & Analyze */}

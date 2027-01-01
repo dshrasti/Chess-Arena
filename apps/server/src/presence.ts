@@ -168,10 +168,14 @@ export class PresenceManager {
   }
 
   public broadcastCount(): void {
-    const payload = JSON.stringify({
+    this.broadcast({
       type: 'presence.update',
       count: this.getUniqueCount(),
     });
+  }
+
+  public broadcast(event: Record<string, unknown>): void {
+    const payload = JSON.stringify(event);
 
     for (const client of this.wss.clients) {
       if (client.readyState === WebSocket.OPEN) {
@@ -217,3 +221,4 @@ export class PresenceManager {
     this.socketMeta.clear();
   }
 }
+

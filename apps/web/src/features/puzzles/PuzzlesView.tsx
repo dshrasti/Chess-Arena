@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Board } from '../board/Board';
 import { useGameStore } from '../game/gameStore';
+import { useAuthStore } from '../auth/authStore';
+import { apiRequest } from '../../lib/api';
 
 export interface PuzzleItem {
   id: string;
@@ -43,10 +45,15 @@ export const SAMPLE_PUZZLES: PuzzleItem[] = [
 ];
 
 export const PuzzlesView: React.FC = () => {
+  const { user, refreshUser } = useAuthStore();
   const [currentIdx, setCurrentIdx] = useState(0);
   const [solved, setSolved] = useState(false);
-  const [streak, setStreak] = useState(18);
+  const [streak, setStreak] = useState(user?.puzzleStreak ?? 0);
   const { loadFen } = useGameStore();
+
+  useEffect(() => {
+    setStreak(user?.puzzleStreak ?? 0);
+  }, [user?.puzzleStreak]);
 
   const puzzle = SAMPLE_PUZZLES[currentIdx]!;
 
@@ -61,9 +68,20 @@ export const PuzzlesView: React.FC = () => {
     handleLoadPuzzle(nextIdx);
   };
 
-  const handleRevealSolution = () => {
+  const handleRevealSolution = async () => {
     setSolved(true);
-    setStreak((s) => s + 1);
+    if (user) {
+      try {
+        const res = await apiRequest<{ puzzleStreak: number }>('/api/puzzles/attempt', {
+          method: 'POST',
+          body: JSON.stringify({ puzzleId: puzzle.id, solved: false }),
+        });
+        setStreak(res.puzzleStreak);
+        refreshUser();
+      } catch {
+        // Leave streak unchanged if backend is unavailable
+      }
+    }
   };
 
   return (

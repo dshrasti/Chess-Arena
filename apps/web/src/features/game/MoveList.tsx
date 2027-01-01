@@ -104,11 +104,11 @@ export const MoveList: React.FC = () => {
               ? `Depth ${engineEval.depth}`
               : 'SF19 Active'}
           </span>
-          <span className="font-label-notation text-[10px] text-mint-bright font-semibold hidden sm:inline">
-            {isBotGame && engineEval?.nps
-              ? `${(engineEval.nps / 1000000).toFixed(1)} MNPS`
-              : '3.8 MNPS'}
-          </span>
+          {isBotGame && engineEval?.nps ? (
+            <span className="font-label-notation text-[10px] text-mint-bright font-semibold hidden sm:inline">
+              {(engineEval.nps / 1000000).toFixed(1)} MNPS
+            </span>
+          ) : null}
         </div>
       </div>
 

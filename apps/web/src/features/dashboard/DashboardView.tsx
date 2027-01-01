@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { ArenaStatsPanel } from './ArenaStatsPanel';
+import { useAuthStore } from '../auth/authStore';
 
 export interface CadencePreset {
   id: string;
@@ -28,6 +30,7 @@ export interface DashboardViewProps {
 export const DashboardView: React.FC<DashboardViewProps> = ({ onStartMatch, onNavigateTab }) => {
   const [selectedCadence, setSelectedCadence] = useState<CadencePreset>(CADENCE_PRESETS[2]!);
   const [ratedFilter, setRatedFilter] = useState<'rated' | 'casual' | 'titled'>('rated');
+  const { user } = useAuthStore();
 
   return (
     <div className="flex flex-col w-full max-w-[1720px] mx-auto pb-space-xl space-y-space-lg">
@@ -90,7 +93,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onStartMatch, onNa
                     </button>
                   </div>
                 </div>
-                <span className="text-gold-light font-medium">Fastest Pair: &lt; 2.4s</span>
+                <span className="text-secondary font-medium">Real-Time Pairings</span>
               </div>
 
               {/* Cadence Presets Grid */}
@@ -253,13 +256,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onStartMatch, onNa
                   Custom Match / Odds
                 </button>
 
-                <div className="px-space-md py-3 rounded-xl bg-surface-elevated text-gold-light border border-primary/20 font-body-md text-sm font-medium flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[18px] text-gold-light">toll</span>
-                  <span>Arena Stakes</span>
-                  <span className="font-label-notation text-[10px] font-bold px-1.5 py-0.5 rounded bg-primary/20 text-gold-light">
-                    500 GP
-                  </span>
-                </div>
+                <button
+                  onClick={() => onNavigateTab('tournaments')}
+                  className="px-space-md py-3 rounded-xl bg-surface-elevated hover:bg-surface-bright text-gold-light border border-primary/20 font-body-md text-sm font-medium flex items-center gap-2 transition-all"
+                  type="button"
+                >
+                  <span className="material-symbols-outlined text-[18px] text-gold-light">emoji_events</span>
+                  <span>Tournaments</span>
+                </button>
               </div>
             </div>
           </div>
@@ -332,13 +336,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onStartMatch, onNa
                     Tactics Rush
                   </span>
                   <span className="px-1.5 py-0.2 rounded bg-primary/20 text-[10px] font-label-notation text-gold-light font-bold">
-                    18d Streak
+                    {user ? `${user.puzzleStreak} Streak` : 'Practice'}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 mt-0.5">
-                  <span className="font-clock-display text-xs text-primary">Rating 2240</span>
+                  <span className="font-clock-display text-xs text-primary">
+                    {user ? `Rating ${user.puzzleRating}` : 'Sign in to track'}
+                  </span>
                   <span className="text-outline text-[10px]">•</span>
-                  <span className="font-body-sm text-xs text-outline truncate">+35 today</span>
+                  <span className="font-body-sm text-xs text-outline truncate">Daily Tactics</span>
                 </div>
               </div>
               <span className="material-symbols-outlined text-outline text-[18px] group-hover:translate-x-1 transition-transform">
@@ -349,6 +355,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onStartMatch, onNa
         </div>
       </div>
 
+      {/* Real Backend Arena Stats Section */}
+      <ArenaStatsPanel />
+
       {/* Main Grid: Time Control Cards & Pacing Categories */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-space-md">
         {/* Bullet Section */}
@@ -358,14 +367,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onStartMatch, onNa
               <span className="material-symbols-outlined text-error text-[20px]">bolt</span>
               <h3 className="font-title-md text-base font-bold text-on-surface">Bullet & Hyperspeed</h3>
             </div>
-            <span className="font-label-notation text-xs text-outline">3,480 in queue</span>
+            <span className="font-label-notation text-xs text-outline">Fastest Play</span>
           </div>
 
           <div className="space-y-2">
             {[
-              { id: '1-0', name: '1 min', sub: 'Hyper Bullet', players: '1,410 Playing' },
-              { id: '1-1', name: '1 min + 1s', sub: 'FIDE Arena Bullet', players: '1,120 Playing' },
-              { id: '2-1', name: '2 min + 1s', sub: 'Strategic Speed', players: '950 Playing' },
+              { id: '1-0', name: '1 min', sub: 'Hyper Bullet', badge: '1+0' },
+              { id: '1-1', name: '1 min + 1s', sub: 'FIDE Arena Bullet', badge: '1+1' },
+              { id: '2-1', name: '2 min + 1s', sub: 'Strategic Speed', badge: '2+1' },
             ].map((tc) => (
               <div
                 key={tc.id}
@@ -391,7 +400,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onStartMatch, onNa
                   </span>
                 </div>
                 <span className="font-label-notation text-xs text-secondary bg-secondary/10 px-2 py-0.5 rounded">
-                  {tc.players}
+                  {tc.badge}
                 </span>
               </div>
             ))}
@@ -410,15 +419,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onStartMatch, onNa
               </h3>
             </div>
             <span className="font-label-notation text-xs text-secondary font-semibold">
-              8,940 in queue
+              Tournament Pool
             </span>
           </div>
 
           <div className="space-y-2">
             {[
-              { id: '3-0', name: '3 min', sub: 'Pure Instinct', players: '3,240 Playing' },
-              { id: '3-2', name: '3 min + 2s', sub: 'Championship Standard', players: '4,110 Playing', highlight: true },
-              { id: '5-0', name: '5 min', sub: 'Classic Blitz', players: '1,590 Playing' },
+              { id: '3-0', name: '3 min', sub: 'Pure Instinct', badge: '3+0' },
+              { id: '3-2', name: '3 min + 2s', sub: 'Championship Standard', badge: '3+2', highlight: true },
+              { id: '5-0', name: '5 min', sub: 'Classic Blitz', badge: '5+0' },
             ].map((tc) => (
               <div
                 key={tc.id}
@@ -448,7 +457,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onStartMatch, onNa
                   </span>
                 </div>
                 <span className="font-label-notation text-xs text-on-primary bg-secondary px-2 py-0.5 rounded font-bold">
-                  {tc.players}
+                  {tc.badge}
                 </span>
               </div>
             ))}
@@ -466,14 +475,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onStartMatch, onNa
                 Rapid & Classical
               </h3>
             </div>
-            <span className="font-label-notation text-xs text-outline">4,200 in queue</span>
+            <span className="font-label-notation text-xs text-outline">Standard Ratings</span>
           </div>
 
           <div className="space-y-2">
             {[
-              { id: '10-0', name: '10 min', sub: 'Rapid Tournament', players: '2,800 Playing' },
-              { id: '15-10', name: '15 min + 10s', sub: 'FIDE Rapid', players: '980 Playing' },
-              { id: '30-0', name: '30 min', sub: 'Deep Calculation', players: '420 Playing' },
+              { id: '10-0', name: '10 min', sub: 'Rapid Tournament', badge: '10+0' },
+              { id: '15-10', name: '15 min + 10s', sub: 'FIDE Rapid', badge: '15+10' },
+              { id: '30-0', name: '30 min', sub: 'Deep Calculation', badge: '30+0' },
             ].map((tc) => (
               <div
                 key={tc.id}
@@ -499,7 +508,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onStartMatch, onNa
                   </span>
                 </div>
                 <span className="font-label-notation text-xs text-secondary bg-secondary/10 px-2 py-0.5 rounded">
-                  {tc.players}
+                  {tc.badge}
                 </span>
               </div>
             ))}

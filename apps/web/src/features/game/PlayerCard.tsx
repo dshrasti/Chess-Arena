@@ -98,7 +98,7 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
             </span>
             <span className="hidden sm:flex items-center gap-1 text-[11px] text-secondary font-label-notation pl-1">
               <span className="w-1.5 h-1.5 rounded-full bg-secondary" />
-              {isBot ? 'Local WASM' : `${latencyMs}ms`}
+              {isBot ? 'Local WASM' : latencyMs > 0 ? `${latencyMs}ms` : 'Local'}
             </span>
           </div>
 

@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useGameStore } from '../game/gameStore';
+import { usePresenceStore } from '../online/presenceStore';
+import { useAuthStore } from '../auth/authStore';
 
 export interface HeaderProps {
   onOpenMobileMenu: () => void;
@@ -9,11 +11,26 @@ export interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu, onNewGame }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const { restartGame } = useGameStore();
+  const { onlineCount, isConnected, isConnecting, error: presenceError, init } = usePresenceStore();
+  const { user, openAuthModal, logout } = useAuthStore();
+
+  useEffect(() => {
+    init();
+  }, [init]);
 
   const handleCreateGame = () => {
     restartGame();
     onNewGame();
   };
+
+  const initials = user
+    ? user.displayName
+        .split(' ')
+        .map((p) => p[0])
+        .join('')
+        .slice(0, 2)
+        .toUpperCase()
+    : '?';
 
   return (
     <header className="fixed top-0 left-0 lg:left-72 right-0 h-16 bg-surface-deep/90 backdrop-blur-xl z-40 px-space-md lg:px-space-lg flex items-center justify-between border-b border-border-subtle">
@@ -24,15 +41,41 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu, onNewGame }) =
           onClick={onOpenMobileMenu}
           className="p-2 rounded-lg bg-surface-card text-on-surface-variant hover:text-on-surface lg:hidden border border-border-subtle"
           title="Open Menu"
+          type="button"
         >
           <span className="material-symbols-outlined text-[20px]">menu</span>
         </button>
 
         {/* Live Active Player Counter */}
-        <div className="hidden sm:flex items-center gap-2 px-space-sm py-1 rounded bg-surface-card border border-border-subtle flex-shrink-0">
-          <span className="w-2 h-2 rounded-full bg-secondary animate-ping" />
+        <div
+          className="hidden sm:flex items-center gap-2 px-space-sm py-1 rounded bg-surface-card border border-border-subtle flex-shrink-0"
+          data-testid="online-counter"
+          title={presenceError || (isConnected ? 'Live WebSocket presence' : 'Connecting to live server')}
+        >
+          <span
+            className={`w-2 h-2 rounded-full ${
+              isConnected && onlineCount !== null
+                ? 'bg-secondary animate-ping'
+                : isConnecting
+                ? 'bg-primary animate-pulse'
+                : 'bg-error/70'
+            }`}
+          />
           <span className="font-label-notation text-xs text-on-surface-variant">
-            <strong className="text-on-surface font-semibold">14,290</strong> Playing Now
+            {isConnected && onlineCount !== null ? (
+              <>
+                <strong className="text-on-surface font-semibold">
+                  {onlineCount.toLocaleString()}
+                </strong>{' '}
+                {onlineCount === 1 ? 'Online' : 'Online'}
+              </>
+            ) : isConnecting ? (
+              <span className="text-outline">Connecting...</span>
+            ) : (
+              <span className="text-error/90">
+                {presenceError ? 'Server offline' : 'Online count unavailable'}
+              </span>
+            )}
           </span>
         </div>
 
@@ -65,29 +108,47 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileMenu, onNewGame }) =
 
         <div className="h-5 w-px bg-surface-container-high hidden sm:block" />
 
-        <button
-          className="relative p-2 rounded-lg bg-surface-card text-on-surface-variant hover:text-on-surface transition-colors border border-border-subtle"
-          type="button"
-          title="Notifications"
-        >
-          <span className="material-symbols-outlined text-[20px]">notifications</span>
-          <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-primary" />
-        </button>
-
-        {/* Profile Avatar Badge */}
-        <div className="flex items-center gap-2 pl-space-xs">
-          <div className="w-8 h-8 rounded-full bg-surface-elevated ring-1 ring-primary/40 flex items-center justify-center font-display font-bold text-xs text-primary">
-            AK
+        {user ? (
+          <div className="flex items-center gap-2 pl-space-xs">
+            <div className="w-8 h-8 rounded-full bg-surface-elevated ring-1 ring-primary/40 flex items-center justify-center font-display font-bold text-xs text-primary">
+              {initials}
+            </div>
+            <div className="hidden xl:flex flex-col text-left">
+              <span className="font-body-md text-xs font-semibold text-on-surface leading-tight">
+                {user.displayName}
+              </span>
+              <span className="font-label-notation text-[10px] text-gold-light uppercase">
+                {user.title ? `${user.title} • ` : ''}
+                {user.blitzRating} Blitz
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={logout}
+              className="p-1.5 rounded-lg bg-surface-card text-outline hover:text-error border border-border-subtle transition-colors"
+              title="Sign Out"
+            >
+              <span className="material-symbols-outlined text-[18px]">logout</span>
+            </button>
           </div>
-          <div className="hidden xl:flex flex-col text-left">
-            <span className="font-body-md text-xs font-semibold text-on-surface leading-tight">
-              Kasparov
-            </span>
-            <span className="font-label-notation text-[10px] text-gold-light uppercase">
-              GM • 2540
-            </span>
+        ) : (
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => openAuthModal('login')}
+              className="px-3 py-1.5 rounded-lg bg-surface-card hover:bg-surface-elevated text-on-surface font-title-md text-xs font-semibold border border-border-subtle transition-colors"
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              onClick={() => openAuthModal('register')}
+              className="hidden sm:inline-flex px-3 py-1.5 rounded-lg bg-primary/15 hover:bg-primary/25 text-primary font-title-md text-xs font-semibold border border-primary/30 transition-colors"
+            >
+              Register
+            </button>
           </div>
-        </div>
+        )}
       </div>
     </header>
   );

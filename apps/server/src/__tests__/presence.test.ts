@@ -120,3 +120,4 @@ describe('PresenceManager', () => {
     ws2.close();
   });
 });
+

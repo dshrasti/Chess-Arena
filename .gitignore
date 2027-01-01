@@ -6,6 +6,10 @@ coverage/
 *.log
 .env
 .env.local
+apps/server/data/
+*.db
+*.db-shm
+*.db-wal
 .DS_Store
 Thumbs.db
 *.zip
